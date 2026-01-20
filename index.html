@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Heart Explosion Hand Control</title>
+<style>
+  body {
+    margin: 0;
+    overflow: hidden;
+    background: black;
+  }
+
+  video {
+    position: fixed;
+    right: 10px;
+    bottom: 10px;
+    width: 200px;
+    border: 2px solid white;
+    z-index: 10;
+  }
+
+  .heart {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 100px;
+    height: 90px;
+    transform: translate(-50%, -50%);
+    animation: pulse 1.2s infinite;
+  }
+
+  .heart::before,
+  .heart::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    width: 50px;
+    height: 80px;
+    background: red;
+    border-radius: 50px 50px 0 0;
+  }
+
+  .heart::before {
+    left: 50px;
+    transform: rotate(-45deg);
+    transform-origin: 0 100%;
+  }
+
+  .heart::after {
+    left: 0;
+    transform: rotate(45deg);
+    transform-origin: 100% 100%;
+  }
+
+  @keyframes pulse {
+    0% { transform: translate(-50%, -50%) scale(1); }
+    50% { transform: translate(-50%, -50%) scale(1.2); }
+    100% { transform: translate(-50%, -50%) scale(1); }
+  }
+
+  .particle {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    background: gold;
+    border-radius: 50%;
+    animation: fly 1s linear forwards;
+  }
+
+  @keyframes fly {
+    to {
+      transform: translate(var(--x), var(--y));
+      opacity: 0;
+    }
+  }
+</style>
+</head>
+<body>
+
+<video id="video" autoplay playsinline></video>
+<div class="heart" id="heart"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+
+<script>
+const video = document.getElementById("video");
+const heart = document.getElementById("heart");
+let exploded = false;
+
+// Camera
+navigator.mediaDevices.getUserMedia({ video: true }).then(stream => {
+  video.srcObject = stream;
+});
+
+// MediaPipe Hands
+const hands = new Hands({
+  locateFile: file =>
+    https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}
+});
+
+hands.setOptions({
+  maxNumHands: 1,
+  minDetectionConfidence: 0.7,
+  minTrackingConfidence: 0.7
+});
+
+hands.onResults(results => {
+  if (!results.multiHandLandmarks.length || exploded) return;
+
+  const landmarks = results.multiHandLandmarks[0];
+
+  // Barmoq очиқ/ёпиқ текшириш (мушт)
+  const fingerOpen =
+    landmarks[8].y < landmarks[6].y &&  // index
+    landmarks[12].y < landmarks[10].y; // middle
+
+  if (!fingerOpen) {
+    explodeHeart();
+    exploded = true;
+  }
+});
+
+// Camera utils
+const camera = new Camera(video, {
+  onFrame: async () => {
+    await hands.send({ image: video });
+  },
+  width: 640,
+  height: 480
+});
+camera.start();
+
+// Explosion
+function explodeHeart() {
+  heart.style.display = "none";
+
+  for (let i = 0; i < 80; i++) {
+    const p = document.createElement("div");
+    p.className = "particle";
+    p.style.left = "50%";
+    p.style.top = "50%";
+    p.style.setProperty("--x", ${(Math.random()-0.5)*600}px);
+    p.style.setProperty("--y", ${(Math.random()-0.5)*600}px);
+    document.body.appendChild(p);
+
+    setTimeout(() => p.remove(), 1000);
+  }
+}
+</script>
+
+</body>
+</html>
